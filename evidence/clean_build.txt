@@ -1,0 +1,34 @@
+=== Clean build: cv ===
+jobs=6
+produced=6
+dequeued=6
+completed=6
+result_sum=3852
+max_occupancy=2
+elapsed_ms=16
+PASS
+jobs=6
+produced=6
+dequeued=6
+completed=6
+result_sum=3852
+max_occupancy=2
+consumers_stopped=2
+events=22
+=== Clean build: sem ===
+jobs=6
+produced=6
+dequeued=6
+completed=6
+result_sum=3852
+max_occupancy=2
+elapsed_ms=15
+PASS
+jobs=6
+produced=6
+dequeued=6
+completed=6
+result_sum=3852
+max_occupancy=2
+consumers_stopped=2
+events=22
