@@ -1,0 +1,17 @@
+=== Forced Race ===
+1. Worker 2 READ counter=0
+2. Worker 1 READ counter=0
+3. Worker 2 PRIVATE value=1
+4. Worker 1 PRIVATE value=1
+5. Worker 1 WRITE counter=1
+6. Worker 2 WRITE counter=1
+7. Forced final counter: 1
+
+=== Repaired Race ===
+1. Worker 1 READ counter=0
+2. Worker 1 PRIVATE value=1
+3. Worker 1 WRITE counter=1
+4. Worker 2 READ counter=1
+5. Worker 2 PRIVATE value=2
+6. Worker 2 WRITE counter=2
+7. Repaired final counter: 2
