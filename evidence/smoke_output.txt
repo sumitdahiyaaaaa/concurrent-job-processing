@@ -1,0 +1,3 @@
+Worker 1
+Worker 2
+Main: Both workers finished
