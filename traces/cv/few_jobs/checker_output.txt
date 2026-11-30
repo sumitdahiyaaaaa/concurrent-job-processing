@@ -1,0 +1,9 @@
+PASS
+jobs=2
+produced=2
+dequeued=2
+completed=2
+result_sum=1214
+max_occupancy=1
+consumers_stopped=5
+events=16
