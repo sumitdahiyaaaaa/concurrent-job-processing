@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -14,6 +15,11 @@ public class JobProcessor {
     static class WorkQueue {
 
         final int capacity;
+        final boolean semaphoreMode;
+
+        final Semaphore empty;
+        final Semaphore full;
+
         final ArrayDeque<Job> queue = new ArrayDeque<>();
 
         final ReentrantLock mutex = new ReentrantLock();
@@ -29,8 +35,12 @@ public class JobProcessor {
         int maxOccupancy = 0;
         long resultSum = 0;
 
-        WorkQueue(int capacity) {
+        WorkQueue(int capacity, boolean semaphoreMode) {
             this.capacity = capacity;
+            this.semaphoreMode = semaphoreMode;
+
+            empty = new Semaphore(capacity);
+            full = new Semaphore(0);
 
             events.add(
                 "seq,actor,event,job_id,occupancy,result"
@@ -53,11 +63,17 @@ public class JobProcessor {
         void put(Job job, String actor)
                 throws InterruptedException {
 
+            if (semaphoreMode) {
+                empty.acquire();
+            }
+
             mutex.lock();
 
             try {
-                while (queue.size() == capacity) {
-                    notFull.await();
+                if (!semaphoreMode) {
+                    while (queue.size() == capacity) {
+                        notFull.await();
+                    }
                 }
 
                 queue.addLast(job);
@@ -73,24 +89,38 @@ public class JobProcessor {
                     log(actor, "ENQ", job, "-");
                 }
 
-                notEmpty.signal();
+                if (!semaphoreMode) {
+                    notEmpty.signal();
+                }
 
             } finally {
                 mutex.unlock();
+            }
+
+            if (semaphoreMode) {
+                full.release();
             }
         }
 
         Job get(String actor)
                 throws InterruptedException {
 
+            if (semaphoreMode) {
+                full.acquire();
+            }
+
+            Job job;
+
             mutex.lock();
 
             try {
-                while (queue.isEmpty()) {
-                    notEmpty.await();
+                if (!semaphoreMode) {
+                    while (queue.isEmpty()) {
+                        notEmpty.await();
+                    }
                 }
 
-                Job job = queue.removeFirst();
+                job = queue.removeFirst();
 
                 if (job.stop()) {
                     log(actor, "STOP_GET", job, "-");
@@ -99,13 +129,19 @@ public class JobProcessor {
                     log(actor, "DEQ", job, "-");
                 }
 
-                notFull.signal();
-
-                return job;
+                if (!semaphoreMode) {
+                    notFull.signal();
+                }
 
             } finally {
                 mutex.unlock();
             }
+
+            if (semaphoreMode) {
+                empty.release();
+            }
+
+            return job;
         }
 
         void done(String actor, Job job, int result) {
@@ -126,26 +162,32 @@ public class JobProcessor {
     }
 
     static void interrupted(InterruptedException e) {
+
         Thread.currentThread().interrupt();
+
         System.err.println("ERROR: Worker interrupted");
+
         System.exit(1);
     }
 
     public static void main(String[] args) {
 
         try {
+
             if (args.length != 3 ||
-                !args[0].equals("cv")) {
+                (!args[0].equals("cv") &&
+                 !args[0].equals("sem"))) {
 
                 throw new IllegalArgumentException(
-                    "Usage: JobProcessor cv <config> <events.csv>"
+                    "Usage: JobProcessor <cv|sem> <config> <events.csv>"
                 );
             }
 
             Config config = Config.load(args[1]);
 
             WorkQueue queue = new WorkQueue(
-                config.capacity
+                config.capacity,
+                args[0].equals("sem")
             );
 
             Thread[] producers =
@@ -161,6 +203,7 @@ public class JobProcessor {
                 producers[i] = new Thread(() -> {
 
                     try {
+
                         for (int j = p + 1;
                              j <= config.jobs;
                              j += config.producers) {
@@ -196,6 +239,7 @@ public class JobProcessor {
                 consumers[i] = new Thread(() -> {
 
                     try {
+
                         while (true) {
 
                             Job job = queue.get("C" + c);
@@ -205,6 +249,7 @@ public class JobProcessor {
                             }
 
                             if (config.delayMs > 0) {
+
                                 Thread.sleep(
                                     (long) job.units()
                                     * config.delayMs
@@ -271,7 +316,13 @@ public class JobProcessor {
             System.out.println("elapsed_ms=" + elapsedMs);
 
         } catch (Exception e) {
+
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+
             System.err.println("ERROR: " + e.getMessage());
+
             System.exit(1);
         }
     }
