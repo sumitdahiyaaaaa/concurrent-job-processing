@@ -1,0 +1,76 @@
+PROJECT 2 - DEBUGGING INVESTIGATIONS
+
+Investigation 1: Thread Smoke Test Compilation
+
+Symptom:
+The Java compiler reported a missing semicolon
+after worker2.start(). A subsequent compilation
+reported that worker1 and worker2 could not be found.
+
+Before:
+worker2.start()
+
+Hypothesis:
+The missing semicolon caused a syntax error.
+The unresolved variables indicated inconsistent
+thread declarations or variable names.
+
+Correction:
+Corrected the syntax and thread declarations.
+Started both workers and joined them before
+printing the main thread's completion message.
+
+Verification:
+Worker 1 and Worker 2 both executed successfully.
+The main thread printed its completion message
+after both workers finished.
+
+Evidence:
+src/SmokeTest.java
+evidence/smoke_output.txt
+Git commit: dabcbb0
+
+
+Investigation 2: Controlled Lost-Update Race
+
+Symptom:
+Two workers incremented a shared counter, but
+the final counter was 1 instead of 2.
+
+Before:
+int local = counter.get();
+local = local + 1;
+barrier.await();
+counter.set(local);
+
+Hypothesis:
+Individual atomic reads and writes do not make
+the complete read-modify-write operation atomic.
+Both workers read zero before either writes.
+
+Correction:
+Protected the entire read-modify-write operation
+using a ReentrantLock and removed the barrier
+from the repaired operation.
+
+After:
+mutex.lock();
+try {
+    int local = counter.get();
+    local = local + 1;
+    counter.set(local);
+} finally {
+    mutex.unlock();
+}
+
+Verification:
+Forced final counter: 1
+Repaired final counter: 2
+
+Evidence:
+src/RaceExperiment.java
+evidence/race_output.txt
+Git commit: 3b35e47
+
+The race was intentionally reproduced to demonstrate
+the synchronization defect and verify its repair.
