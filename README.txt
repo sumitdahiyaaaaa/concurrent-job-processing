@@ -1,6 +1,3 @@
-cd ~/Desktop/Project2
-
-cat > README.txt <<'EOF'
 CSC 4320 - OPERATING SYSTEMS
 PROJECT 2: CONCURRENT JOB PROCESSING
 
@@ -119,9 +116,3 @@ being written to the output CSV file.
 Successful testing provides evidence of correctness
 but does not prove correctness for every possible
 thread interleaving.
-EOF
-
-cat README.txt
-
-git add README.txt
-git commit -m "Add project README"
