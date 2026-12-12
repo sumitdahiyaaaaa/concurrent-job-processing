@@ -1,0 +1,8 @@
+CSC 4320: Operating Systems (Fall 2026)
+Project 2: Concurrent Job Processing
+Assistance Disclosure (AI_USE.txt)
+
+Student: Sumit Dahiya
+Personal Seed: 7
+
+No external AI assistance was used in designing, implementing, testing, or documenting this project. All source code, configuration files, test executions, trace verifications, debugging investigations, and report documentation were completed independently.
